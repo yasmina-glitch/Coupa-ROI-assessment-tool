@@ -318,8 +318,20 @@
       padding:18px;
     }
 
-    .result-cta h3 {margin:0;font-size:clamp(20px,3vw,28px);line-height:1.05;letter-spacing:-.05em;font-weight:500;}
-    .result-cta p {margin:10px 0 16px;color:var(--muted);font-size:14px;line-height:1.55;}
+    .result-cta h3 {
+      margin:0;
+      font-size:clamp(20px,3vw,28px);
+      line-height:1.05;
+      letter-spacing:-.05em;
+      font-weight:500;
+    }
+
+    .result-cta p {
+      margin:10px 0 16px;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.55;
+    }
 
     .explain {
       margin-top:22px;
@@ -413,16 +425,19 @@
     @media (max-width:860px) {
       .page { width:min(100% - 28px, 720px); }
       .tool { grid-template-columns:1fr; }
+
       .cta {
         align-items:flex-start;
         flex-direction:column;
       }
+
       .button { width:100%; }
     }
 
     @media (max-width:520px) {
       .secondary-results { grid-template-columns:1fr; }
       .card { border-radius:20px; }
+
       .info-tip-tooltip {
         width:min(260px, calc(100vw - 56px));
       }
@@ -439,11 +454,6 @@
     <section class="tool" aria-label="ROI calculator">
       <div class="card">
         <h2 class="card-title">Inputs</h2>
-
-        <div class="field">
-          <label for="company">Company URL<span class="required">*</span></label>
-          <input id="company" type="url" placeholder="e.g. https://acme.com" autocomplete="url">
-        </div>
 
         <div class="field">
           <label for="revenue">Annual revenue<span class="required">*</span></label>
@@ -502,18 +512,28 @@
         <div>
           <div class="secondary-results">
             <div class="mini">
-              <span class="metric-label">Net present value <span class="info-tip" tabindex="0" aria-label="What is Net Present Value?"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke-width="1.4"></circle><path d="M8 7.2v4" stroke-width="1.4" stroke-linecap="round"></path><path d="M8 4.8h.01" stroke-width="1.8" stroke-linecap="round"></path></svg></span><span class="info-tip-tooltip" role="tooltip">Net present value (NPV) estimates the financial value created over three years after accounting for implementation costs, platform fees, and the time value of money.</span></span>
+              <span class="metric-label">
+                Net present value
+                <span class="info-tip" tabindex="0" aria-label="What is Net Present Value?">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.5" stroke-width="1.4"></circle>
+                    <path d="M8 7.2v4" stroke-width="1.4" stroke-linecap="round"></path>
+                    <path d="M8 4.8h.01" stroke-width="1.8" stroke-linecap="round"></path>
+                  </svg>
+                </span>
+                <span class="info-tip-tooltip" role="tooltip">Net present value (NPV) estimates the financial value created over three years after accounting for implementation costs, platform fees, and the time value of money.</span>
+              </span>
               <strong id="npvOutput">$0</strong>
             </div>
           </div>
 
           <div class="result-cta">
-<h3>Not seeing the ROI you expected?</h3>
-<p>Your results may point to opportunities to reduce costs, improve outcomes, or rethink your Source-to-Pay strategy before renewal.</p>
-<a class="button" href="https://www.pivotapp.ai/book-a-demo?_gl=1*nu9t8l*_up*MQ..*_ga*MTE2NDY3OTUzMC4xNzc5MjcxOTY4*_ga_WP41G6D9LB*czE3NzkyNzE5NjckbzEkZzAkdDE3NzkyNzE5NjckajYwJGwwJGgw" target="_blank" rel="noopener noreferrer">Book a quick ROI review →</a>
-</div>
+            <h3>Not seeing the ROI you expected?</h3>
+            <p>Your results may point to opportunities to reduce costs, improve outcomes, or rethink your Source-to-Pay strategy before renewal.</p>
+            <a class="button" href="https://www.pivotapp.ai/book-a-demo?_gl=1*nu9t8l*_up*MQ..*_ga*MTE2NDY3OTUzMC4xNzc5MjcxOTY4*_ga_WP41G6D9LB*czE3NzkyNzE5NjckbzEkZzAkdDE3NzkyNzE5NjckajYwJGwwJGgw" target="_blank" rel="noopener noreferrer">Book a quick ROI review →</a>
+          </div>
 
-<p class="explain" id="resultMessage">Complete all fields to calculate your ROI.</p>
+          <p class="explain" id="resultMessage">Complete all fields to calculate your ROI.</p>
         </div>
       </div>
     </section>
@@ -533,23 +553,65 @@
 
   <script>
     (function() {
-      var $ = function(id) { return document.getElementById(id); };
+      var $ = function(id) {
+        return document.getElementById(id);
+      };
+
       var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzYEttJMfV8mGQ42ZZ6XwpWXfm7LGShR9eBEtoeFv3SMphty1OwS5VwYY6UABTwJ7g/exec";
       var hasSubmitted = false;
-      
+
       var ATTR = 0.30;
       var df = [1/1.1, 1/1.21, 1/1.331];
 
-      var dCOGS = { ren:0.20, sav:[0.005,0.009,0.014], risk:0.15 };
-      var dLOG = { ren:0.50, sav:[0.004,0.013,0.020], risk:0.15 };
-      var dSGA = { ren:0.33, sav:[0.002,0.005,0.007], risk:0.15 };
-      var dAST = { rate:43e6/80e9, sav:0.10, risk:0.10 };
-      var dINV = { per:14/60000, rea:[0.17,0.33,0.50], rate:100000, risk:0.10 };
-      var dREP = { per:13000/60000, rate:40, aut:[0.33,0.66,1.0], risk:0.15 };
-      var dTEC = { base:562500, sol:[0,1,1], risk:0.20 };
+      var dCOGS = {
+        ren:0.20,
+        sav:[0.005,0.009,0.014],
+        risk:0.15
+      };
+
+      var dLOG = {
+        ren:0.50,
+        sav:[0.004,0.013,0.020],
+        risk:0.15
+      };
+
+      var dSGA = {
+        ren:0.33,
+        sav:[0.002,0.005,0.007],
+        risk:0.15
+      };
+
+      var dAST = {
+        rate:43e6/80e9,
+        sav:0.10,
+        risk:0.10
+      };
+
+      var dINV = {
+        per:14/60000,
+        rea:[0.17,0.33,0.50],
+        rate:100000,
+        risk:0.10
+      };
+
+      var dREP = {
+        per:13000/60000,
+        rate:40,
+        aut:[0.33,0.66,1.0],
+        risk:0.15
+      };
+
+      var dTEC = {
+        base:562500,
+        sol:[0,1,1],
+        risk:0.20
+      };
 
       function parseMoney(el) {
-        var v = parseFloat(String(el.value || '').replace(/[^0-9.]/g, ''));
+        var v = parseFloat(
+          String(el.value || '').replace(/[^0-9.]/g, '')
+        );
+
         return isNaN(v) ? 0 : v;
       }
 
@@ -563,9 +625,18 @@
         var s = n < 0 ? '(' : '';
         var e = n < 0 ? ')' : '';
 
-        if (a >= 1e9) return s + '$' + (a / 1e9).toFixed(1) + 'B' + e;
-        if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(1) + 'M' + e;
-        if (a >= 1e3) return s + '$' + Math.round(a / 1e3) + 'K' + e;
+        if (a >= 1e9) {
+          return s + '$' + (a / 1e9).toFixed(1) + 'B' + e;
+        }
+
+        if (a >= 1e6) {
+          return s + '$' + (a / 1e6).toFixed(1) + 'M' + e;
+        }
+
+        if (a >= 1e3) {
+          return s + '$' + Math.round(a / 1e3) + 'K' + e;
+        }
+
         return s + '$' + Math.round(a) + e;
       }
 
@@ -574,10 +645,17 @@
         return (rounded > 0 ? '+' : '') + rounded + '%';
       }
 
-      function normalizeDate(value){
-        var m=String(value||'').replace(/\D/g,'');
-        if(m.length>2)m=m.slice(0,2)+'/'+m.slice(2);
-        if(m.length>5)m=m.slice(0,5)+'/'+m.slice(5,9);
+      function normalizeDate(value) {
+        var m = String(value || '').replace(/\D/g, '');
+
+        if (m.length > 2) {
+          m = m.slice(0,2) + '/' + m.slice(2);
+        }
+
+        if (m.length > 5) {
+          m = m.slice(0,5) + '/' + m.slice(5,9);
+        }
+
         return m;
       }
 
@@ -599,14 +677,19 @@
 
       function formatRenewalDate(value) {
         if (!isValidDate(value)) return '';
-        var p=value.split('/');
-        var date=new Date(p[2]+'-'+p[0]+'-'+p[1]+'T00:00:00');
-        return date.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+
+        var p = value.split('/');
+        var date = new Date(p[2] + '-' + p[0] + '-' + p[1] + 'T00:00:00');
+
+        return date.toLocaleDateString('en-US', {
+          month:'long',
+          day:'numeric',
+          year:'numeric'
+        });
       }
 
       function getInputs() {
         return {
-          company: $('company').value.trim(),
           rev: parseMoney($('revenue')),
           emp: parseMoney($('fte')),
           fee: parseMoney($('platformFee')),
@@ -617,7 +700,6 @@
 
       function completedCount(inputs) {
         return [
-          inputs.company.length > 0,
           inputs.rev > 0,
           inputs.emp > 0,
           inputs.fee > 0,
@@ -627,7 +709,7 @@
       }
 
       function isReady(inputs) {
-        return completedCount(inputs) === 6;
+        return completedCount(inputs) === 5;
       }
 
       function showPending(count) {
@@ -683,6 +765,7 @@
 
         var cum = -(impl + internal);
         var paid = false;
+
         for (var k = 0; k < 3; k++) {
           cum += benY[k] - fee;
           if (cum >= 0) paid = true;
@@ -690,16 +773,27 @@
 
         $('resultCard').className = 'card result-card is-ready';
         $('progressText').textContent = 'All fields complete. ROI calculated.';
-        $('companyLine').textContent = inputs.company;
-        $('roiOutput').className = roi > 0 ? 'roi is-positive' : roi < 0 ? 'roi is-negative' : 'roi';
-        $('paybackOutput').className = paid ? 'payback-value is-positive' : 'payback-value is-negative';
+        $('companyLine').textContent = 'Your results';
+
+        $('roiOutput').className = roi > 0
+          ? 'roi is-positive'
+          : roi < 0
+            ? 'roi is-negative'
+            : 'roi';
+
+        $('paybackOutput').className = paid
+          ? 'payback-value is-positive'
+          : 'payback-value is-negative';
+
         $('roiOutput').textContent = roiText(roi);
         $('paybackOutput').textContent = paid ? 'Yes' : 'No';
         $('npvOutput').textContent = money(npv);
         $('templateCta').className = 'cta';
 
         var renewalText = formatRenewalDate(inputs.renewalDate);
-        var renewalPhrase = renewalText ? ' before your ' + renewalText + ' renewal' : '';
+        var renewalPhrase = renewalText
+          ? ' before your ' + renewalText + ' renewal'
+          : '';
 
         if (paid && roi >= 2.76) {
           $('resultMessage').textContent = 'At these assumptions, the model clears payback within three years and meets or exceeds Coupa\'s published ROI benchmark.';
@@ -710,7 +804,6 @@
         }
 
         window.latestCoupaRoiSubmission = {
-          company: inputs.company,
           annualRevenue: rev,
           ftes: emp,
           platformFee: fee,
@@ -721,29 +814,30 @@
           paybackWithinThreeYears: paid,
           submittedAt: new Date().toISOString()
         };
-        if (!hasSubmitted) {
-  hasSubmitted = true;
 
-  fetch(APPS_SCRIPT_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: {
-      "Content-Type": "text/plain"
-    },
-    body: JSON.stringify({
-      ...window.latestCoupaRoiSubmission,
-      pageUrl: window.location.href
-    })
-  });
-}
+        if (!hasSubmitted) {
+          hasSubmitted = true;
+
+          fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+              "Content-Type": "text/plain"
+            },
+            body: JSON.stringify({
+              ...window.latestCoupaRoiSubmission,
+              pageUrl: window.location.href
+            })
+          });
+        }
       }
 
-      ['company', 'revenue', 'fte', 'platformFee', 'implementationFee'].forEach(function(id) {
+      ['revenue', 'fte', 'platformFee', 'implementationFee'].forEach(function(id) {
         $(id).addEventListener('input', calc);
       });
 
-      $('renewalDate').addEventListener('input', function(){
-        this.value=normalizeDate(this.value);
+      $('renewalDate').addEventListener('input', function() {
+        this.value = normalizeDate(this.value);
         calc();
       });
 
@@ -759,7 +853,7 @@
   </script>
 
   <script>
-    (function () {
+    (function() {
       var app = document.querySelector('.page');
 
       function sendHeight() {
@@ -776,7 +870,7 @@
         );
       }
 
-      var resizeObserver = new ResizeObserver(function () {
+      var resizeObserver = new ResizeObserver(function() {
         window.requestAnimationFrame(sendHeight);
       });
 
@@ -792,6 +886,5 @@
       window.setTimeout(sendHeight, 250);
     })();
   </script>
-
 </body>
 </html>
