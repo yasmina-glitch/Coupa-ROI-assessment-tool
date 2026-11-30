@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Does Coupa's 276% ROI apply to you?</title>
+  <title>Does Coupa's ROI of over 250% apply to you?</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
@@ -447,8 +447,8 @@
 <body>
   <main class="page">
     <section class="hero">
-      <p class="eyebrow">Based on <em>The Total Economic Impact™ of Coupa for Source-To-Pay</em>, a Forrester Consulting study commissioned by Coupa.</p>
-      <p class="subhead">Coupa's 276% ROI was modeled on a company with 60,000 employees and $80 billion in revenue. If that's not you, run the model on your own company.</p>
+      <p class="eyebrow">Coupa ROI assessment</p>
+      <p class="subhead">Coupa's ROI of over 250% was modeled on a company with 60,000 employees and $80 billion in revenue. If that's not you, run the model on your own company.</p>
     </section>
 
     <section class="tool" aria-label="ROI calculator">
@@ -547,7 +547,7 @@
     </section>
 
     <p class="method">
-      Directional comparison only, not financial advice. The model follows the structure of the Forrester Consulting Total Economic Impact study commissioned by Coupa in July 2024. Cost scaling for companies smaller than the published composite is estimated; use your actual Coupa quote for a closer read.
+      Directional comparison only, not financial advice. Cost scaling for companies smaller than the reference company is estimated; use your actual Coupa quote for a closer read.
     </p>
   </main>
 
@@ -795,7 +795,7 @@
           ? ' before your ' + renewalText + ' renewal'
           : '';
 
-        if (paid && roi >= 2.76) {
+        if (paid && roi > 2.5) {
           $('resultMessage').textContent = 'At these assumptions, the model clears payback within three years and meets or exceeds Coupa\'s published ROI benchmark.';
         } else if (paid) {
           $('resultMessage').textContent = 'At these assumptions, the model clears payback within three years, but the ROI is below Coupa\'s published benchmark. Use the full template' + renewalPhrase + ' to inspect the drivers.';
