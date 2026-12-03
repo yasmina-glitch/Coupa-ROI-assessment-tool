@@ -138,6 +138,10 @@
       box-shadow:0 0 0 4px var(--focus);
     }
 
+    .field.is-missing input {
+      border-color:var(--negative);
+    }
+
     .hint {
       margin:8px 0 0;
       color:var(--muted);
@@ -361,6 +365,10 @@
       font-size:12px;
     }
 
+    .progress.is-error {
+      color:var(--negative);
+    }
+
     .cta.is-hidden {
       display:none;
     }
@@ -414,6 +422,22 @@
       box-shadow:0 16px 32px rgba(0,0,0,.16);
     }
 
+    button.button {
+      border:0;
+      font-family:inherit;
+      cursor:pointer;
+    }
+
+    button.button:focus-visible {
+      outline:none;
+      box-shadow:0 0 0 4px var(--focus);
+    }
+
+    .calc-button {
+      width:100%;
+      margin-top:6px;
+    }
+
     .method {
       margin:16px 0 0;
       max-width:860px;
@@ -452,10 +476,10 @@
     </section>
 
     <section class="tool" aria-label="ROI calculator">
-      <div class="card">
+      <form class="card" id="roiForm" novalidate>
         <h2 class="card-title">Inputs</h2>
 
-        <div class="field">
+        <div class="field" data-field="revenue">
           <label for="revenue">Annual revenue<span class="required">*</span></label>
           <div class="input-wrap has-prefix">
             <span class="prefix">$</span>
@@ -463,12 +487,12 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" data-field="fte">
           <label for="fte">FTEs<span class="required">*</span></label>
           <input id="fte" type="text" inputmode="numeric" placeholder="e.g. 10,000">
         </div>
 
-        <div class="field">
+        <div class="field" data-field="platformFee">
           <label for="platformFee">Coupa platform fee<span class="required">*</span></label>
           <div class="input-wrap has-prefix">
             <span class="prefix">$</span>
@@ -477,7 +501,7 @@
           <p class="hint">Annual fee.</p>
         </div>
 
-        <div class="field">
+        <div class="field" data-field="implementationFee">
           <label for="implementationFee">One time: Implementation / services fee<span class="required">*</span></label>
           <div class="input-wrap has-prefix">
             <span class="prefix">$</span>
@@ -485,14 +509,15 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" data-field="renewalDate">
           <label for="renewalDate">Coupa renewal date<span class="required">*</span></label>
           <input id="renewalDate" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY">
           <p class="hint">This does not change the calculation.</p>
         </div>
 
-        <p class="progress" id="progressText">Complete all fields to calculate your ROI.</p>
-      </div>
+        <button type="submit" class="button calc-button" id="calcButton">Calculate my ROI</button>
+        <p class="progress" id="progressText" aria-live="polite">Complete all fields, then calculate your ROI.</p>
+      </form>
 
       <div class="card result-card is-pending" id="resultCard">
         <div class="result-top">
@@ -533,7 +558,7 @@
             <a class="button" href="https://www.pivotapp.ai/book-a-demo?_gl=1*nu9t8l*_up*MQ..*_ga*MTE2NDY3OTUzMC4xNzc5MjcxOTY4*_ga_WP41G6D9LB*czE3NzkyNzE5NjckbzEkZzAkdDE3NzkyNzE5NjckajYwJGwwJGgw" target="_blank" rel="noopener noreferrer">Book a quick ROI review →</a>
           </div>
 
-          <p class="explain" id="resultMessage">Complete all fields to calculate your ROI.</p>
+          <p class="explain" id="resultMessage">Complete all fields, then calculate your ROI.</p>
         </div>
       </div>
     </section>
@@ -558,7 +583,20 @@
       };
 
       var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzYEttJMfV8mGQ42ZZ6XwpWXfm7LGShR9eBEtoeFv3SMphty1OwS5VwYY6UABTwJ7g/exec";
-      var hasSubmitted = false;
+
+      // Tracks the last payload sent so a double-click (or re-clicking with
+      // unchanged inputs) does not create duplicate rows in the sheet.
+      var lastSubmittedKey = null;
+      var hasResults = false;
+
+      var MONEY_FIELDS = ['revenue', 'fte', 'platformFee', 'implementationFee'];
+      var FIELD_LABELS = {
+        revenue: 'annual revenue',
+        fte: 'FTEs',
+        platformFee: 'platform fee',
+        implementationFee: 'implementation fee',
+        renewalDate: 'renewal date (MM/DD/YYYY)'
+      };
 
       var ATTR = 0.30;
       var df = [1/1.1, 1/1.21, 1/1.331];
@@ -698,21 +736,29 @@
         };
       }
 
-      function completedCount(inputs) {
-        return [
-          inputs.rev > 0,
-          inputs.emp > 0,
-          inputs.fee > 0,
-          inputs.impl > 0,
-          isValidDate(inputs.renewalDate)
-        ].filter(Boolean).length;
+      function missingFields(inputs) {
+        var missing = [];
+        if (!(inputs.rev > 0)) missing.push('revenue');
+        if (!(inputs.emp > 0)) missing.push('fte');
+        if (!(inputs.fee > 0)) missing.push('platformFee');
+        if (!(inputs.impl > 0)) missing.push('implementationFee');
+        if (!isValidDate(inputs.renewalDate)) missing.push('renewalDate');
+        return missing;
       }
 
-      function isReady(inputs) {
-        return completedCount(inputs) === 5;
+      function setFieldError(id, isMissing) {
+        var field = document.querySelector('[data-field="' + id + '"]');
+        if (!field) return;
+        field.classList.toggle('is-missing', isMissing);
+        $(id).setAttribute('aria-invalid', isMissing ? 'true' : 'false');
       }
 
-      function showPending(count) {
+      function setProgress(text, isError) {
+        $('progressText').textContent = text;
+        $('progressText').className = isError ? 'progress is-error' : 'progress';
+      }
+
+      function showPending(message) {
         $('resultCard').className = 'card result-card is-pending';
         $('companyLine').textContent = 'Complete all fields';
         $('roiOutput').className = 'roi';
@@ -720,20 +766,11 @@
         $('roiOutput').textContent = '—';
         $('paybackOutput').textContent = '—';
         $('npvOutput').textContent = '$0';
-        $('resultMessage').textContent = 'Complete all fields to calculate your ROI.';
-        $('progressText').textContent = 'Complete all fields to calculate your ROI.';
+        $('resultMessage').textContent = message;
         $('templateCta').className = 'cta is-hidden';
       }
 
-      function calc() {
-        var inputs = getInputs();
-        var count = completedCount(inputs);
-
-        if (!isReady(inputs)) {
-          showPending(count);
-          return;
-        }
-
+      function compute(inputs) {
         var rev = inputs.rev;
         var emp = inputs.emp;
         var fee = inputs.fee;
@@ -771,8 +808,15 @@
           if (cum >= 0) paid = true;
         }
 
+        return { roi: roi, npv: npv, paid: paid };
+      }
+
+      function render(inputs, result) {
+        var roi = result.roi;
+        var npv = result.npv;
+        var paid = result.paid;
+
         $('resultCard').className = 'card result-card is-ready';
-        $('progressText').textContent = 'All fields complete. ROI calculated.';
         $('companyLine').textContent = 'Your results';
 
         $('roiOutput').className = roi > 0
@@ -802,53 +846,100 @@
         } else {
           $('resultMessage').textContent = 'At these assumptions, the model does not pay back within three years. Use the full template' + renewalPhrase + ' to inspect the drivers and test your actual quote.';
         }
+      }
 
+      function submit(inputs, result) {
         window.latestCoupaRoiSubmission = {
-          annualRevenue: rev,
-          ftes: emp,
-          platformFee: fee,
-          implementationFee: impl,
+          annualRevenue: inputs.rev,
+          ftes: inputs.emp,
+          platformFee: inputs.fee,
+          implementationFee: inputs.impl,
           renewalDate: inputs.renewalDate,
-          roi: roi,
-          npv: npv,
-          paybackWithinThreeYears: paid,
+          roi: result.roi,
+          npv: result.npv,
+          paybackWithinThreeYears: result.paid,
           submittedAt: new Date().toISOString()
         };
 
-        if (!hasSubmitted) {
-          hasSubmitted = true;
+        var key = [inputs.rev, inputs.emp, inputs.fee, inputs.impl, inputs.renewalDate].join('|');
+        if (key === lastSubmittedKey) return;
+        lastSubmittedKey = key;
 
+        try {
           fetch(APPS_SCRIPT_URL, {
             method: "POST",
             mode: "no-cors",
             headers: {
               "Content-Type": "text/plain"
             },
-            body: JSON.stringify({
-              ...window.latestCoupaRoiSubmission,
+            body: JSON.stringify(Object.assign({}, window.latestCoupaRoiSubmission, {
               pageUrl: window.location.href
-            })
-          });
+            }))
+          }).catch(function() {});
+        } catch (err) {}
+      }
+
+      function handleCalculate(event) {
+        if (event) event.preventDefault();
+
+        MONEY_FIELDS.forEach(function(id) {
+          commafy($(id));
+        });
+
+        var inputs = getInputs();
+        var missing = missingFields(inputs);
+
+        ['revenue', 'fte', 'platformFee', 'implementationFee', 'renewalDate'].forEach(function(id) {
+          setFieldError(id, missing.indexOf(id) !== -1);
+        });
+
+        if (missing.length) {
+          var names = missing.map(function(id) { return FIELD_LABELS[id]; });
+          setProgress('Please complete: ' + names.join(', ') + '.', true);
+          $(missing[0]).focus();
+          return;
+        }
+
+        var result = compute(inputs);
+        render(inputs, result);
+        submit(inputs, result);
+
+        hasResults = true;
+        $('calcButton').textContent = 'Recalculate';
+        setProgress('ROI calculated. Change any input and recalculate to compare scenarios.', false);
+      }
+
+      function handleInputChange(id) {
+        setFieldError(id, false);
+
+        if (hasResults) {
+          hasResults = false;
+          showPending('Your inputs changed. Click Recalculate to update your results.');
+          setProgress('Inputs changed. Click Recalculate to update your results.', false);
+        } else if ($('progressText').className.indexOf('is-error') !== -1) {
+          setProgress('Complete all fields, then calculate your ROI.', false);
         }
       }
 
-      ['revenue', 'fte', 'platformFee', 'implementationFee'].forEach(function(id) {
-        $(id).addEventListener('input', calc);
+      MONEY_FIELDS.forEach(function(id) {
+        $(id).addEventListener('input', function() {
+          handleInputChange(id);
+        });
+
+        $(id).addEventListener('blur', function() {
+          commafy($(id));
+        });
       });
 
       $('renewalDate').addEventListener('input', function() {
         this.value = normalizeDate(this.value);
-        calc();
+        handleInputChange('renewalDate');
       });
 
-      ['revenue', 'fte', 'platformFee', 'implementationFee'].forEach(function(id) {
-        $(id).addEventListener('blur', function() {
-          commafy($(id));
-          calc();
-        });
-      });
+      // The inputs live in a <form>, so Enter in any field also calculates.
+      $('roiForm').addEventListener('submit', handleCalculate);
 
-      showPending(0);
+      showPending('Complete all fields, then calculate your ROI.');
     })();
   </script>
 
@@ -874,7 +965,7 @@
         window.requestAnimationFrame(sendHeight);
       });
 
-      if (app) {
+      if (resizeObserver && app) {
         resizeObserver.observe(app);
       }
 
