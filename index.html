@@ -524,12 +524,12 @@
           <p class="company-line" id="companyLine">Complete all fields</p>
 
           <div>
-            <p class="roi-label">Estimated three-year ROI</p>
+            <p class="roi-label">Estimated multi-year ROI</p>
             <p class="roi" id="roiOutput">—</p>
           </div>
 
           <div class="payback">
-            <p class="payback-label">Will you pay it back in three years?</p>
+            <p class="payback-label">How many years will it take you to pay it back?</p>
             <p class="payback-value" id="paybackOutput">—</p>
           </div>
         </div>
@@ -802,13 +802,26 @@
 
         var cum = -(impl + internal);
         var paid = false;
+        var paybackYears = null;
 
         for (var k = 0; k < 3; k++) {
-          cum += benY[k] - fee;
+          var prev = cum;
+          var net = benY[k] - fee;
+          cum += net;
+          if (cum >= 0 && paybackYears === null) {
+            paybackYears = net > 0 ? k + (-prev / net) : k;
+            if (paybackYears < 0) paybackYears = 0;
+          }
           if (cum >= 0) paid = true;
         }
 
-        return { roi: roi, npv: npv, paid: paid };
+        return { roi: roi, npv: npv, paid: paid, paybackYears: paybackYears };
+      }
+
+      function paybackText(years) {
+        if (years === null) return '3+ years';
+        var rounded = Math.max(0.1, Math.round(years * 10) / 10);
+        return rounded.toFixed(1) + (rounded === 1 ? ' year' : ' years');
       }
 
       function render(inputs, result) {
@@ -830,7 +843,7 @@
           : 'payback-value is-negative';
 
         $('roiOutput').textContent = roiText(roi);
-        $('paybackOutput').textContent = paid ? 'Yes' : 'No';
+        $('paybackOutput').textContent = paybackText(result.paybackYears);
         $('npvOutput').textContent = money(npv);
         $('templateCta').className = 'cta';
 
