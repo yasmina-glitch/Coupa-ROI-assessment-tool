@@ -369,38 +369,6 @@
       color:var(--negative);
     }
 
-    .cta.is-hidden {
-      display:none;
-    }
-
-    .cta {
-      margin-top:clamp(30px, 5vw, 54px);
-      border:1px solid var(--line);
-      border-radius:24px;
-      background:var(--off);
-      padding:clamp(26px, 4vw, 42px);
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:24px;
-    }
-
-    .cta h2 {
-      margin:0;
-      font-size:clamp(24px, 3vw, 36px);
-      line-height:1.05;
-      letter-spacing:-.05em;
-      font-weight:500;
-    }
-
-    .cta p {
-      margin:12px 0 0;
-      max-width:640px;
-      color:var(--muted);
-      font-size:16px;
-      line-height:1.6;
-    }
-
     .button {
       display:inline-flex;
       align-items:center;
@@ -449,11 +417,6 @@
     @media (max-width:860px) {
       .page { width:min(100% - 28px, 720px); }
       .tool { grid-template-columns:1fr; }
-
-      .cta {
-        align-items:flex-start;
-        flex-direction:column;
-      }
 
       .button { width:100%; }
     }
@@ -563,13 +526,6 @@
       </div>
     </section>
 
-    <section class="cta is-hidden" id="templateCta">
-      <div>
-        <h2>Prefer to explore the model yourself?</h2>
-        <p>Open the full spreadsheet, make your own copy, and test scenarios with your own Coupa quote.</p>
-      </div>
-      <a class="button" href="https://docs.google.com/spreadsheets/d/18F4x_2ap4IIfwXKvq_lGI3g91CLYEdPv03Z4j7OVE4k/edit?gid=2091031845#gid=2091031845" target="_blank" rel="noopener noreferrer">Get the full ROI template →</a>
-    </section>
 
     <p class="method">
       Directional comparison only, not financial advice. Cost scaling for companies smaller than the reference company is estimated; use your actual Coupa quote for a closer read.
@@ -767,7 +723,6 @@
         $('paybackOutput').textContent = '—';
         $('npvOutput').textContent = '$0';
         $('resultMessage').textContent = message;
-        $('templateCta').className = 'cta is-hidden';
       }
 
       function compute(inputs) {
@@ -845,7 +800,6 @@
         $('roiOutput').textContent = roiText(roi);
         $('paybackOutput').textContent = paybackText(result.paybackYears);
         $('npvOutput').textContent = money(npv);
-        $('templateCta').className = 'cta';
 
         var renewalText = formatRenewalDate(inputs.renewalDate);
         var renewalPhrase = renewalText
